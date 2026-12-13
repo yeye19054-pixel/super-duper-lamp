@@ -43,6 +43,7 @@ jobs:
           rm -f android/app/src/main/java/com/studentos/grade8/MainActivity.java
           rm -rf android/app/src/main/res/drawable-v24
           cp -r /tmp/custom-android/app/src/main/java/. android/app/src/main/java/
+          sed -i 's/fun checkPermissions(call: PluginCall)/override fun checkPermissions(call: PluginCall)/g' android/app/src/main/java/com/studentos/grade8/TikTokGuardPlugin.kt
           cp /tmp/custom-android/app/src/main/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
           cp -r /tmp/custom-android/app/src/main/res/. android/app/src/main/res/
           cp /tmp/custom-android/app/proguard-rules.pro android/app/proguard-rules.pro
