@@ -1,0 +1,66 @@
+name: Build StudentOS APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Unzip project
+        run: |
+          for f in *.zip; do unzip -o "$f"; done
+
+      - name: Install & Build Web App
+        working-directory: student-os
+        run: |
+          npm install --legacy-peer-deps
+          sed -i "s/target: 'es2020'/target: 'esnext'/g" vite.config.ts
+          npx vite build
+
+      - name: Generate Android Gradle Wrapper & Restore Custom Files
+        working-directory: student-os
+        run: |
+          cp -r android /tmp/custom-android
+          rm -rf android
+          npx cap add android
+          rm -f android/app/src/main/java/com/studentos/grade8/MainActivity.java
+          rm -rf android/app/src/main/res/drawable-v24
+          cp -r /tmp/custom-android/app/src/main/java/. android/app/src/main/java/
+          cp /tmp/custom-android/app/src/main/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          cp -r /tmp/custom-android/app/src/main/res/. android/app/src/main/res/
+          cp /tmp/custom-android/app/proguard-rules.pro android/app/proguard-rules.pro
+          cp /tmp/custom-android/build.gradle android/build.gradle
+          cp /tmp/custom-android/variables.gradle android/variables.gradle
+          cp /tmp/custom-android/gradle.properties android/gradle.properties
+          cp /tmp/custom-android/app/build.gradle android/app/build.gradle
+          npx cap sync android
+
+      - name: Build Debug APK
+        working-directory: student-os/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: StudentOS-APK
+          path: student-os/android/app/build/outputs/apk/debug/app-debug.apk
+          
